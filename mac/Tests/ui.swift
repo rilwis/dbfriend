@@ -244,7 +244,9 @@ private func swap(_ c: AnyClass, _ a: Selector, _ b: Selector) { method_exchange
         key(win, " ", 49); await until("Space closes the viewer") { !panel.isVisible }
         // The same in the details pane; serialized data is not editable while formatted
         cell(1, "option_value"); key(win, "i", 34, [.command, .option]); func detail(_ n: String) -> NSTextView? { views(win.contentView, NSTextView.self).first { $0.accessibilityLabel() == n } }
-        await until("details") { detail("option_value")?.string.hasPrefix("{\n  \"administrator\"") == true }; check(detail("option_value")?.isEditable == false, "formatted PHP is read-only"); await shot("24-details")
+        await until("details") { detail("option_value")?.string.hasPrefix("{\n  \"administrator\"") == true }; check(detail("option_value")?.isEditable == false, "formatted PHP is read-only")
+        // The screenshot of the README
+        NSApp.appearance = NSAppearance(named: .aqua); await shot("24-details"); NSApp.appearance = nil
         views(win.contentView, NSButton.self).first { $0.toolTip == "Show as Stored" && !$0.isHiddenOrHasHiddenAncestor }?.performClick(nil); await until("as stored") { detail("option_value")?.string == caps }; check(detail("option_value")?.isEditable == true, "stored text is editable")
         views(win.contentView, NSButton.self).first { $0.toolTip == "Show Formatted" && !$0.isHiddenOrHasHiddenAncestor }?.performClick(nil)
         cell(2, "option_value"); await until("JSON details") { detail("option_value")?.string.hasPrefix("{\n  \"version\": 3") == true }; let dt = detail("option_value")!; win.makeFirstResponder(dt); dt.setSelectedRange((dt.string as NSString).range(of: "3")); type(win, "4"); cell(0, "option_id")

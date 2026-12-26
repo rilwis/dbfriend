@@ -71,7 +71,7 @@ function Pick($id, $select, $index, $code) {
 }
 function Rows { [Native]::SendMessage((Control 50), 0x1004, [IntPtr]::Zero, [IntPtr]::Zero).ToInt64() }
 function ExpectRows($what, $want) { $n = Rows; "$what -> $n rows"; if ($n -ne $want) { Shot $p 'failed'; throw $what } }
-function Sql($text) { & $env:MYSQL_CLIENT --no-defaults -h127.0.0.1 -P33999 -uroot --default-character-set=utf8mb4 -N -B -e $text }
+function Sql($text) { & $env:MYSQL_CLIENT --no-defaults '-h127.0.0.1' -P33999 -uroot --default-character-set=utf8mb4 -N -B -e $text }
 function ExpectSql($what, $text, $want) { $v = (Sql $text) -join '|'; "$what -> $v"; if ($v -ne $want) { Shot $p 'failed'; throw $what } }
 
 Type 11 '33999'; Type 12 'native'; Type 13 'wrong'; Click 14
