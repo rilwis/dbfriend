@@ -2,7 +2,9 @@
 
 One file, `DBFriend.exe`, for 64-bit Windows 10 and 11. It is written in Rust with Win32 controls and needs no installer.
 
-**This is a first version.** The core is tested with a real MySQL server, but the window has not been tested on Windows yet.
+![A WordPress options table in DBFriend for Windows](../docs/screenshot-windows.webp)
+
+**This is a first version.** Automated tests drive its window on Windows Server with MySQL 8.4.
 
 ## What it does
 
