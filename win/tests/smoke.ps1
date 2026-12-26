@@ -139,9 +139,11 @@ Fill 21 'orders'; Pick 22 0x186 0 1
 ExpectRows 'Another table' 2
 Shot $p 'tabs'
 # The screenshot of the README
+Sql "source $((Resolve-Path ../shared/tests/wp_options.sql).Path -replace '\\', '/')"
+Click 33
 Fill 21 'wp_options'; Pick 22 0x186 0 1
-ExpectRows 'WordPress options' 6
-Key $grid 0x28; Key $grid 0x27; Key $grid 0x27 # Down, Right, Right
+ExpectRows 'WordPress options' 8
+Key $grid 0x28; Key $grid 0x28; Key $grid 0x28; Key $grid 0x27; Key $grid 0x27 # Down to wp_user_roles, right to its value
 Fill 21 ''; Start-Sleep 1
 Shot $p 'details'
 $p.CloseMainWindow() | Out-Null
