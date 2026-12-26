@@ -1,0 +1,16 @@
+{"columns": [{"name": "post", "type": "int"}, {"name": "post_id", "type": "int"}, {"name": "k", "type": "varchar(9)"}],
+ "cases": [
+  {"typed": "hello", "result": "text"},
+  {"typed": "post_id = 5", "result": "condition", "column": "post_id", "op": "=", "value": "5"},
+  {"typed": "POST>=5", "result": "condition", "column": "post", "op": "≥", "value": "5"},
+  {"typed": "k:a b", "result": "condition", "column": "k", "op": "contains", "value": "a b"},
+  {"typed": "k = 'it'", "result": "condition", "column": "k", "op": "=", "value": "it"},
+  {"typed": "k !=", "result": "unfinished"},
+  {"typed": "kind = 1", "result": "text"},
+  {"typed": "k is null", "result": "condition", "column": "k", "op": "is NULL", "value": ""},
+  {"typed": "k in (a, b)", "result": "condition", "column": "k", "op": "in list", "value": "a, b"},
+  {"typed": "`k` like %x%", "result": "condition", "column": "k", "op": "contains", "value": "x"},
+  {"typed": "k income", "result": "text"},
+  {"typed": "http://x", "result": "text"},
+  {"typed": "post_id between 1 and 3", "result": "condition", "column": "post_id", "op": "between", "value": "1 and 3"}
+]}
