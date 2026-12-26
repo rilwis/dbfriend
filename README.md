@@ -1,5 +1,7 @@
 # DBFriend
 
+**Tải về:** [DBFriend cho Mac](https://github.com/rilwis/dbfriend/releases/latest/download/DBFriend.dmg) (chip Apple, macOS 14 trở lên). Lần đầu mở, macOS sẽ chặn vì ứng dụng không ký bằng tài khoản Apple Developer: vào System Settings → Privacy & Security, chọn **Open Anyway**.
+
 Ứng dụng quản lý MySQL trên máy, nhỏ và nhanh. Mỗi nền tảng có mã riêng.
 
 | Thư mục | Nội dung |

@@ -12,7 +12,21 @@ Chỉ cần Command Line Tools, không cần Xcode.
 
 Lệnh này tạo `../dist/DBFriend.app`. Kéo nó vào thư mục Applications để dùng.
 
-Ứng dụng chỉ được ký tạm trên máy này. Sau mỗi lần build lại, macOS có thể hỏi quyền đọc mật khẩu đã lưu trong Keychain; chọn Always Allow.
+Ứng dụng được ký bằng một chứng chỉ tự tạo ở lần build đầu, nằm trong `../.signing` (không đưa lên git). macOS chỉ hỏi quyền đọc mật khẩu đã lưu một lần; chọn Always Allow.
+
+**Giữ một bản sao của thư mục `.signing`.** Mất nó thì các bản đã cài sẽ từ chối mọi bản cập nhật sau này.
+
+## Tự cập nhật
+
+Ứng dụng hỏi GitHub khi mở và sau đó mỗi ngày một lần. Có bản mới thì tải về, kiểm tra chữ ký, rồi thay bản cũ khi bạn thoát, hoặc khi ứng dụng chạy nền mà không mở database nào. Muốn cập nhật ngay thì chọn **Update to…** trong menu DBFriend.
+
+Để ra bản mới, tăng `CFBundleShortVersionString` trong `Resources/Info.plist`, rồi chạy (tag phải trùng số version):
+
+```bash
+./build.sh && ./build.sh package && gh release create 1.0.1 .build/DBFriend.dmg .build/DBFriend.zip --title "DBFriend 1.0.1" --generate-notes
+```
+
+Ứng dụng chỉ đọc được release khi repo ở chế độ công khai.
 
 ## Thao tác
 

@@ -1,7 +1,9 @@
 import AppKit
 
-final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
     static var quitting = false
+    private let updater = Updater()
+    private let updateItem = NSMenuItem(title: "", action: #selector(update), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ n: Notification) {
         UserDefaults.standard.register(defaults: ["NSDisabledDictationMenuItem": true, "NSDisabledCharacterPaletteMenuItem": true, "NSFullScreenMenuItemEverywhere": false])
@@ -11,6 +13,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if Profiles.all.isEmpty { ConnectWindow.shared.add() }
         #if UITEST
         UITest.start()
+        #else
+        updater.start()
         #endif
     }
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows v: Bool) -> Bool {
@@ -25,6 +29,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Session.settle { ok in
             Self.quitting = ok
             if ok { for w in MainWindow.all { w.windowWillClose(Notification(name: NSWindow.willCloseNotification)) } }
+            if ok { self.updater.finish() } else { self.updater.quitRefused() }
             a.reply(toApplicationShouldTerminate: ok)
         }
         return .terminateLater
@@ -34,13 +39,37 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// macOS adds its own items (AutoFill, Dictation, Full Screen) to these menus. Only ours stay.
     private var own: Set<ObjectIdentifier> = []
-    func menuNeedsUpdate(_ m: NSMenu) { for i in m.items where !own.contains(ObjectIdentifier(i)) { m.removeItem(i) } }
+    func menuNeedsUpdate(_ m: NSMenu) {
+        for i in m.items where !own.contains(ObjectIdentifier(i)) { m.removeItem(i) }
+        updateItem.isHidden = updater.available == nil
+        updateItem.title = "\(updater.downloading ? "Downloading" : "Update to") \(updater.available?.tag_name ?? "")…"
+    }
+
+    func validateMenuItem(_ i: NSMenuItem) -> Bool { i != updateItem || !updater.downloading && !NSApp.windows.contains { $0.attachedSheet != nil } }
+
+    @objc private func update() {
+        Task { @MainActor in
+            do { try await updater.download() } catch {
+                let a = NSAlert()
+                a.messageText = "Couldn't update DBFriend"
+                a.informativeText = "\(error.localizedDescription)\n\nYou can download the new version and replace the app yourself."
+                a.addButton(withTitle: "Open Download Page")
+                a.addButton(withTitle: "Cancel")
+                if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(Updater.page) }
+                return
+            }
+            if MainWindow.all.isEmpty { return updater.install() }
+            confirm(nil, "Update DBFriend now?", "It closes its windows and opens again. SQL in the query tabs will be lost. You can also just quit when you are done: the update goes in then.", "Update") { self.updater.install() }
+        }
+    }
 
     /// The standard panel, without the build number after the version.
     @objc private func about() { NSApp.orderFrontStandardAboutPanel(options: [.version: ""]) }
 
     private func menu() -> NSMenu {
         let bar = NSMenu()
+        updateItem.target = self
+        updateItem.isHidden = true
         @discardableResult func add(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
             let m = NSMenu(title: title), top = NSMenuItem()
             for i in items { m.addItem(i); own.insert(ObjectIdentifier(i)) }
@@ -65,7 +94,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let sep = { NSMenuItem.separator() }
         add("DBFriend", [
-            item("About DBFriend", #selector(about)), sep(),
+            item("About DBFriend", #selector(about)), updateItem, sep(),
             item("Hide DBFriend", #selector(NSApplication.hide(_:)), "h"), sep(), item("Quit DBFriend", #selector(NSApplication.terminate(_:)), "q"),
         ])
         add("File", [
