@@ -91,7 +91,7 @@ enum Export {
             try c.query("SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ")
             try c.query("START TRANSACTION WITH CONSISTENT SNAPSHOT")
             out.put("""
-            -- dbfriend export of \(db.replacingOccurrences(of: "\n", with: " "))
+            -- DBFriend export of \(db.replacingOccurrences(of: "\n", with: " "))
             -- MySQL \(c.version)
 
             SET NAMES utf8mb4;

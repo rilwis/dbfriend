@@ -312,9 +312,9 @@ final class MainWindow: NSWindowController, NSWindowDelegate, NSToolbarDelegate,
         keepDrafts()
     }
 
-    func addQuery(_ text: String = "", name: String? = nil, file: URL? = nil) {
+    func addQuery(_ text: String = "", name: String? = nil) {
         queryCount += 1
-        let t = QueryTab(self, name: name ?? "Query \(queryCount)", text: text, file: file)
+        let t = QueryTab(self, name: name ?? "Query \(queryCount)", text: text)
         tabs.append(t)
         select(t)
     }
@@ -333,19 +333,6 @@ final class MainWindow: NSWindowController, NSWindowDelegate, NSToolbarDelegate,
         if let q = current as? QueryTab { q.focusContent(); q.code.text.performTextFinderAction(sender) } else { (current as? TableTab)?.find(sender) }
     }
     @objc func refresh(_ sender: Any?) { reload(); current?.refresh() }
-
-    @objc func openDocument(_ sender: Any?) {
-        guard let window else { return }
-        let p = NSOpenPanel()
-        p.allowedContentTypes = [UTType(filenameExtension: "sql") ?? .plainText, .plainText]
-        p.beginSheetModal(for: window) { [weak self] in
-            guard $0 == .OK, let u = p.url else { return }
-            do {
-                if let n = try u.resourceValues(forKeys: [.fileSizeKey]).fileSize, n > 50_000_000 { throw DBError(message: "This file is larger than 50 MB. Load it with the mysql command instead.") }
-                self?.addQuery(try String(contentsOf: u, encoding: .utf8), name: u.lastPathComponent, file: u)
-            } catch { alert(error, window, title: "Can't open \(u.lastPathComponent)") }
-        }
-    }
 
     // MARK: Unsaved queries survive closing the window
 
@@ -430,6 +417,75 @@ final class MainWindow: NSWindowController, NSWindowDelegate, NSToolbarDelegate,
             }
         }
         form.onClose = { flag.set(); work.close() }
+        form.begin(window)
+    }
+
+    // MARK: Import
+
+    @objc func importSQL(_ sender: Any?) {
+        guard let window else { return }
+        let p = NSOpenPanel()
+        p.allowedContentTypes = [UTType(filenameExtension: "sql") ?? .plainText, .plainText]
+        p.prompt = "Choose"
+        p.beginSheetModal(for: window) { [weak self] in
+            if $0 == .OK, let u = p.url { self?.importFile(u) }
+        }
+    }
+
+    /// Runs a file straight from disk, without showing its text.
+    func importFile(_ url: URL) {
+        guard let window else { return }
+        let targets = databases.filter { !Connection.systemDatabases.contains($0) }
+        guard !targets.isEmpty else { return alert(DBError(message: "Create a database first, then import into it."), window, title: "Can't import \(url.lastPathComponent)") }
+        let into = popup(targets, selected: database), bar = NSProgressIndicator()
+        bar.isIndeterminate = false
+        bar.maxValue = 1
+        bar.widthAnchor.constraint(equalToConstant: 300).isActive = true
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? ""
+        let flag = CancelFlag()
+        var work: Session?, ran = false
+        let form = Form("Import SQL File", ok: "Import", rows: [
+            ("File", label("\(url.lastPathComponent)  \(size)", size: 13, color: .labelColor)), ("Into", into),
+            ("", label("The file can replace or drop tables that already exist.", size: 11, color: .secondaryLabelColor)), ("", bar),
+        ]) { [weak self] f in
+            guard let self, let db = into.titleOfSelectedItem else { return }
+            var l = self.login
+            l.database = db
+            // A new session each time: a failed file can leave its settings behind.
+            work?.close()
+            let s = Session(l, purpose: .script), start = Date()
+            work = s
+            ran = true
+            into.isEnabled = false
+            f.note("Importing…", good: true)
+            s.run({ c in
+                try Import.run(url, on: c, cancel: flag) { p in
+                    DispatchQueue.main.async {
+                        if flag.isSet || !f.busy { return }
+                        bar.doubleValue = Double(p.done) / Double(max(p.size, 1))
+                        f.note("\(Int(bar.doubleValue * 100))% · \(number(p.statements)) statements", good: true)
+                    }
+                }
+            }) { [weak self] r in
+                if flag.isSet { self?.refresh(nil); return }
+                into.isEnabled = true
+                if case .failure(let e) = r { return f.fail(e) }
+                f.finish(r) { p in
+                    guard let self, let window = self.window else { return }
+                    if self.database != db { self.use(db) }
+                    let a = NSAlert()
+                    a.messageText = "Imported \(url.lastPathComponent)"
+                    a.informativeText = "\(number(p.statements)) statements in \(String(format: "%.1f", -start.timeIntervalSinceNow)) s, into \(db)."
+                    a.beginSheetModal(for: window)
+                }
+            }
+        }
+        form.onClose = { [weak self] in
+            flag.set()
+            work?.cancel()
+            work?.close()
+            if ran { self?.refresh(nil) }
+        }
         form.begin(window)
     }
 

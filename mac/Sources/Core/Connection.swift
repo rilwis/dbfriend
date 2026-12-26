@@ -315,9 +315,14 @@ final class Connection {
     /// With `onBatch`, rows are handed over about 1 MB at a time instead of being kept.
     @discardableResult
     func query(_ sql: String, maxRows: Int = .max, maxBytes: Int = 1 << 29, onBatch: ((ResultSet) throws -> Void)? = nil) throws -> [Outcome] {
+        try query(Bytes(sql.utf8)[...], maxRows: maxRows, maxBytes: maxBytes, onBatch: onBatch)
+    }
+
+    @discardableResult
+    func query(_ sql: ArraySlice<UInt8>, maxRows: Int = .max, maxBytes: Int = 1 << 29, onBatch: ((ResultSet) throws -> Void)? = nil) throws -> [Outcome] {
         guard fd >= 0 else { throw DBError(message: "Not connected to MySQL") }
         seq = 0
-        try send([3] + Bytes(sql.utf8))
+        try send([3] + sql)
         var all: [Outcome] = []
         repeat {
             var r = Reader(try packet())
@@ -367,7 +372,7 @@ final class Connection {
         return columns
     }
 
-    private func readRows(_ set: ResultSet, _ sql: String, _ maxRows: Int, _ maxBytes: Int, _ onBatch: ((ResultSet) throws -> Void)?) throws -> Bool {
+    private func readRows(_ set: ResultSet, _ sql: ArraySlice<UInt8>, _ maxRows: Int, _ maxBytes: Int, _ onBatch: ((ResultSet) throws -> Void)?) throws -> Bool {
         var truncated = false
         while true {
             let p = try packet()
@@ -389,7 +394,7 @@ final class Connection {
             if set.count >= maxRows || set.byteCount >= maxBytes {
                 truncated = true
                 // Stop the server early, but only for plain reads: a CALL may still have work to do.
-                if ["SELECT", "WITH", "TABLE", "VALUES"].contains(SQL.firstWord(sql)) { try? Connection.kill(login, threadID) }
+                if ["SELECT", "WITH", "TABLE", "VALUES"].contains(SQL.firstWord(String(decoding: sql, as: UTF8.self))) { try? Connection.kill(login, threadID) }
                 continue
             }
             try set.append(packet: p)

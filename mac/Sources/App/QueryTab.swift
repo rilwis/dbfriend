@@ -7,8 +7,6 @@ final class QueryTab: Tab, GridSource {
     static let maxRows = 100_000
 
     let code = CodeView(editable: true)
-    private(set) var file: URL?
-    private var saved = ""
     private lazy var session = Session(main.login, purpose: .script)
     private var database: String
     private let grid = Grid()
@@ -25,12 +23,10 @@ final class QueryTab: Tab, GridSource {
     private struct Item { var sql: String; var set: ResultSet?; var note: String; var truncated = false; var failed = false }
     private var items: [Item] = []
 
-    init(_ main: MainWindow, name: String, text: String = "", file: URL? = nil) {
+    init(_ main: MainWindow, name: String, text: String = "") {
         database = main.database
         super.init(main, name: name)
         code.string = text
-        self.file = file
-        saved = file == nil ? "" : text
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -75,7 +71,7 @@ final class QueryTab: Tab, GridSource {
     override func close() { cancel?.set(); if cancel != nil { session.cancel() }; session.close() }
     override var closeWarning: String? {
         let t = code.string.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.isEmpty || code.string == saved ? nil : "The SQL in “\(name)” hasn't been saved to a file."
+        return t.isEmpty ? nil : "The SQL in “\(name)” will be lost."
     }
 
     // MARK: Running
@@ -225,23 +221,6 @@ final class QueryTab: Tab, GridSource {
                 do { try out.finish() } catch { out.discard(); throw error }
             } catch { alert(error, w, title: "Can't export") }
         }
-    }
-
-    @objc func saveDocument(_ sender: Any?) {
-        guard let w = view.window else { return }
-        func write(_ url: URL) {
-            do {
-                try code.string.write(to: url, atomically: true, encoding: .utf8)
-                file = url
-                saved = code.string
-                name = url.lastPathComponent
-            } catch { alert(error, w, title: "Can't save") }
-        }
-        if let file { return write(file) }
-        let p = NSSavePanel()
-        p.allowedContentTypes = [UTType(filenameExtension: "sql") ?? .plainText]
-        p.nameFieldStringValue = name.replacingOccurrences(of: " ", with: "-").lowercased() + ".sql"
-        p.beginSheetModal(for: w) { if $0 == .OK, let u = p.url { write(u) } }
     }
 
     override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {

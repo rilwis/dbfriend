@@ -1,4 +1,4 @@
-# dbfriend
+# DBFriend
 
 Ứng dụng Mac để quản lý MySQL, viết bằng Swift và AppKit, không dùng thư viện ngoài. Cần macOS 14 trở lên.
 
@@ -10,7 +10,7 @@ Chỉ cần Command Line Tools, không cần Xcode.
 ./build.sh
 ```
 
-Lệnh này tạo `../dist/dbfriend.app`. Kéo nó vào thư mục Applications để dùng.
+Lệnh này tạo `../dist/DBFriend.app`. Kéo nó vào thư mục Applications để dùng.
 
 Ứng dụng chỉ được ký tạm trên máy này. Sau mỗi lần build lại, macOS có thể hỏi quyền đọc mật khẩu đã lưu trong Keychain; chọn Always Allow.
 
@@ -34,6 +34,7 @@ Lệnh này tạo `../dist/dbfriend.app`. Kéo nó vào thư mục Applications 
 | Tab SQL mới | `Cmd+T` |
 | Chạy câu lệnh tại con trỏ, chạy hết | `Cmd+Return`, `Cmd+Shift+Return` |
 | Dừng | `Cmd+.` |
+| Nhập tệp `.sql` | `Cmd+Shift+I`, hoặc chuột phải vào chỗ trống ở cột trái |
 | Xuất SQL, CSV | `Cmd+Shift+E`, hoặc chuột phải vào bảng |
 
 ## Tìm và lọc
@@ -47,6 +48,14 @@ Lệnh này tạo `../dist/dbfriend.app`. Kéo nó vào thư mục Applications 
 - `Esc` xóa ô tìm, nhấn lần nữa để về bảng. Mũi tên xuống để vào bảng. `Cmd+Option+Delete` bỏ mọi điều kiện.
 - Kính lúp giữ các lần tìm gần đây của từng bảng.
 
+## Nhập tệp SQL
+
+Import chạy thẳng tệp từ đĩa, không hiện nội dung, nên dung lượng không bị giới hạn: tệp 831 MB chỉ cần khoảng 110 MB RAM.
+
+- Tệp chạy vào database bạn chọn. Nếu trong tệp có lệnh `USE` hoặc ghi rõ tên database khác thì MySQL làm theo tệp.
+- Gặp lỗi thì dừng ngay và báo số dòng. Những gì đã chạy trước đó được giữ lại, giống lệnh `mysql`. Bấm Cancel cũng vậy.
+- Tệp nén (`.gz`, `.zip`) phải giải nén trước.
+
 ## Xem JSON và PHP serialized
 
 `Space` mở cửa sổ xem giá trị, có ba kiểu: cây, JSON và nguyên bản. Cửa sổ đổi theo ô đang chọn. Chuột phải vào cây để chép giá trị hoặc đường dẫn như `['a'][0]`.
@@ -59,7 +68,8 @@ Nếu độ dài trong dữ liệu serialized bị sai (thường do tìm và th
 - Bảng không có khóa chính, và không có khóa unique với mọi cột NOT NULL, thì chỉ xem và thêm dòng được.
 - Tab SQL hiện tối đa 100.000 dòng cho mỗi câu lệnh.
 - Tệp SQL xuất ra không gồm trigger, procedure, function và event.
-- Tệp `.sql` lớn hơn 50 MB không mở được trong ứng dụng.
+- Chưa nhập được CSV.
+- Khi nhập, mỗi câu lệnh không được lớn hơn `max_allowed_packet` của MySQL.
 - Chưa thử với MariaDB.
 
 ## Mã nguồn

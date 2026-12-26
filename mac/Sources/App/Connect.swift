@@ -35,7 +35,7 @@ enum Profiles {
         if rc == errSecItemNotFound {
             var add = q
             add[kSecValueData] = Data(s.utf8)
-            add[kSecAttrLabel] = "dbfriend: \(p.title)"
+            add[kSecAttrLabel] = "DBFriend: \(p.title)"
             rc = SecItemAdd(add as CFDictionary, nil)
         }
         if rc != errSecSuccess { throw keychain(rc) }

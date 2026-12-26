@@ -12,6 +12,21 @@ func fails(_ what: String, code: Int? = nil, line: Int = #line, _ body: () throw
     catch { check(code == nil || (error as? DBError)?.code == code, "\(what): \(error)", line: line) }
 }
 func texts(_ s: String) -> [String] { SQL.split(s).map(\.text) }
+/// The file reader must cut a script exactly like the editor does, whatever the size of the pieces it reads.
+func sameInFile(_ sql: String, line: Int = #line) {
+    let f = FileManager.default.temporaryDirectory.appendingPathComponent("dbfriend-split-\(getpid()).sql"); defer { try? FileManager.default.removeItem(at: f) }
+    do {
+        try Data(sql.utf8).write(to: f)
+        for chunk in [1, 7, 70, 1 << 20] {
+            let r = try ScriptFile(f, chunk: chunk); var got: [String] = []
+            while let s = try r.next() { got.append(String(decoding: s.bytes, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)) }
+            equal(got, texts(sql), "pieces of \(chunk)", line: line)
+        }
+    } catch { check(false, "\(error)", line: line) }
+}
+for s in ["", ";;", "SELECT 1", "SELECT 1;\nSELECT 'a;b\\'c' ; SELECT \"x\"\"y;\", `a``;b`;", "SELECT /* ; */ 1; SELECT 2--1; SELECT 'đ😀;';",
+          "/*!40101 SET NAMES utf8mb4 */;\nSELECT 3", "DELIMITER $$\nCREATE PROCEDURE p() BEGIN SELECT 1; END$$\ndelimiter ;\nSELECT 5;", "SELECT 'open; text",
+          "INSERT INTO t VALUES ('" + String(repeating: "x;", count: 200) + "');\nSELECT 1;"] { sameInFile(s) }
 
 equal(SQL.ident("a`b"), "`a``b`")
 equal(SQL.string("it's \\ \n"), "'it\\'s \\\\ \\n'")
@@ -177,6 +192,36 @@ if let port = ProcessInfo.processInfo.environment["DBFRIEND_TEST_PORT"].flatMap(
         let stop = CancelFlag(); stop.set()
         fails("cancelled export") { try Export.dump(try Connection(login(), purpose: .app), "dbf_tmp", tables: try c.tables("dbf_tmp"), DumpOptions(), to: file, cancel: stop) { _ in } }
         check(try FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path).allSatisfy { !$0.hasSuffix(".part") }, "no leftovers")
+
+        // Import: the same dump, read from the file in pieces
+        func load(_ text: String, _ cancel: CancelFlag = CancelFlag()) throws -> Import.Progress {
+            try Data(text.utf8).write(to: file)
+            return try Import.run(file, on: try Connection(login("native", "natpw", "dbf_copy"), purpose: .script), cancel: cancel) { _ in }
+        }
+        func one(_ sql: String) throws -> String? { try c.rows(sql).text(0, 0) }
+        try Export.dump(try Connection(login(), purpose: .app), "dbf_tmp", tables: try c.tables("dbf_tmp"), DumpOptions(), to: file, cancel: CancelFlag()) { _ in }
+        try c.query("DROP DATABASE dbf_copy"); try c.query("CREATE DATABASE dbf_copy")
+        let whole = try Import.run(file, on: try Connection(login("native", "natpw", "dbf_copy"), purpose: .script), cancel: CancelFlag()) { _ in }
+        check(whole.done == whole.size && whole.statements > 5, "import progress")
+        for t in ["big", "t", "defs", "f"] {
+            equal(try c.rows("CHECKSUM TABLE dbf_copy.\(t)").text(0, 1), try c.rows("CHECKSUM TABLE dbf_tmp.\(t)").text(0, 1), "imported checksum of \(t)")
+        }
+        _ = try load("CREATE TABLE i (id INT PRIMARY KEY, b BLOB);\n/*!40101 SET NAMES utf8mb4 */;\n/* only a comment */;\nDELIMITER $$\nCREATE PROCEDURE pr() BEGIN SELECT 1; SELECT 2; END$$\nDELIMITER ;\nINSERT INTO i VALUES (1, 'a;b'), (2, 'c\\';--')")
+        equal(try one("SELECT COUNT(*) FROM dbf_copy.i"), "2", "last statement without a semicolon")
+        equal(try one("SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = 'dbf_copy'"), "1", "procedure")
+        do { _ = try load("INSERT INTO i VALUES (3, '');\n\nINSERT INTO i VALUES (3, '');\nINSERT INTO i VALUES (4, '');"); check(false, "duplicate key") }
+        catch { check(error.localizedDescription.hasPrefix("Line 3: Duplicate"), "line of the error: \(error.localizedDescription)") }
+        equal(try one("SELECT COUNT(*) FROM dbf_copy.i"), "3", "what ran before the error stays, the rest doesn't run")
+        _ = try load("SET AUTOCOMMIT = 0;\nSTART TRANSACTION;\nINSERT INTO i VALUES (5, '');\nCOMMIT;")
+        equal(try one("SELECT COUNT(*) FROM dbf_copy.i"), "4", "a phpMyAdmin dump commits")
+        fails("no COMMIT at the end") { _ = try load("START TRANSACTION;\nINSERT INTO i VALUES (6, '');") }
+        equal(try one("SELECT COUNT(*) FROM dbf_copy.i"), "4", "an unfinished transaction is dropped")
+        fails("stopped import") { _ = try load("INSERT INTO i VALUES (7, '');", stop) }
+        try Data([0x1F, 0x8B, 8, 0]).write(to: file); fails("gzip") { _ = try ScriptFile(file) }
+        // Bytes that aren't UTF-8 arrive unchanged
+        try Data(Bytes("INSERT INTO i VALUES (8, _binary '".utf8) + [0xFF, 0x80, 0xC3] + Bytes("');".utf8)).write(to: file)
+        _ = try Import.run(file, on: try Connection(login("native", "natpw", "dbf_copy"), purpose: .script), cancel: CancelFlag()) { _ in }
+        equal(try one("SELECT HEX(b) FROM dbf_copy.i WHERE id = 8"), "FF80C3", "raw bytes")
 
         // Sessions: cancel, reconnect, lost transaction
         let ses = Session(login(), purpose: .script)

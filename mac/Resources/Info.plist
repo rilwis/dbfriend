@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>dbfriend</string>
-<key>CFBundleExecutable</key><string>dbfriend</string>
+<key>CFBundleName</key><string>DBFriend</string>
+<key>CFBundleExecutable</key><string>DBFriend</string>
+<key>NSHumanReadableCopyright</key><string>Copyright © YEAR Tran Ngoc Tuan Anh
+rilwis.com</string>
 <key>CFBundleIdentifier</key><string>BUNDLE_ID</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>

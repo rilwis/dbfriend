@@ -1,5 +1,5 @@
 #!/bin/sh
-# ./build.sh        builds ../dist/dbfriend.app
+# ./build.sh        builds ../dist/DBFriend.app
 # ./build.sh test   builds and runs the core tests
 # ./build.sh uitest builds a separate test app and drives it with mouse and key events
 # The tests need a THROWAWAY MySQL server loaded with ../shared/tests/seed.sql, on DBFRIEND_TEST_PORT.
@@ -22,7 +22,7 @@ if [ "${1:-}" = test ]; then
   exec .build/tests
 fi
 
-app=../dist/dbfriend.app
+app=../dist/DBFriend.app
 id=com.rilwis.dbfriend
 extra=
 if [ "${1:-}" = uitest ]; then
@@ -36,8 +36,8 @@ swiftc $flags $extra -Osize -wmo -Xlinker -dead_strip Sources/Core/*.swift Sourc
 [ -n "$extra" ] || strip -x .build/dbfriend
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp .build/dbfriend "$app/Contents/MacOS/"
-sed "s/BUNDLE_ID/$id/" Resources/Info.plist > "$app/Contents/Info.plist"
+cp .build/dbfriend "$app/Contents/MacOS/DBFriend"
+sed "s/BUNDLE_ID/$id/; s/YEAR/$(date +%Y)/" Resources/Info.plist > "$app/Contents/Info.plist"
 cp Resources/AppIcon.icns "$app/Contents/Resources/"
 codesign --force --sign - "$app"
 echo "Built $app"

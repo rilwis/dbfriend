@@ -1,4 +1,4 @@
-# dbfriend
+# DBFriend
 
 Ứng dụng quản lý MySQL trên máy, nhỏ và nhanh. Mỗi nền tảng có mã riêng.
 

@@ -113,6 +113,7 @@ final class Sidebar: NSViewController, NSOutlineViewDataSource, NSOutlineViewDel
         let clicked = outline.clickedRow >= 0 ? outline.item(atRow: outline.clickedRow) as? Item : nil
         guard let t = clicked?.info else {
             m.addItem(Action("New Table…") { main.newTable() })
+            m.addItem(Action("Import…") { main.importSQL(nil) })
             m.addItem(Action("Export Database…") { main.export(main.tables) })
             return
         }

@@ -284,5 +284,5 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } { ui.app.run("dbfriend trial", 1180.0, 720.0, State {}, draw, on) }
+    provide { ui.WindowHost } { ui.app.run("DBFriend trial", 1180.0, 720.0, State {}, draw, on) }
 }

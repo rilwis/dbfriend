@@ -1,6 +1,6 @@
-# dbfriend cho Windows (bản thử)
+# DBFriend cho Windows (bản thử)
 
-Bản này để trả lời một câu hỏi: Blood đã đủ tốt trên Windows cho dbfriend chưa? Nó hiện một bảng 1.000.000 dòng dữ liệu giả, chưa kết nối MySQL.
+Bản này để trả lời một câu hỏi: Blood đã đủ tốt trên Windows cho DBFriend chưa? Nó hiện một bảng 1.000.000 dòng dữ liệu giả, chưa kết nối MySQL.
 
 ## Cài một lần
 

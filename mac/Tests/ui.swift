@@ -302,12 +302,40 @@ private func swap(_ c: AnyClass, _ a: Selector, _ b: Selector) { method_exchange
         // Closing asks about unsaved SQL
         key(win, "w", 13, .command); await until("question") { win.attachedSheet != nil }; press("Cancel", in: win.attachedSheet); await until("sheet closed") { win.attachedSheet == nil }; check(main.current === q, "Cancel keeps the tab")
 
+        // Menus hold only our items, and hidden ones still work by their shortcut
+        for m in NSApp.mainMenu!.items { m.submenu!.addItem(withTitle: "Enter Full Screen", action: nil, keyEquivalent: ""); m.submenu!.delegate?.menuNeedsUpdate?(m.submenu!) }
+        equal(NSApp.mainMenu!.items.map { $0.submenu!.title }, ["DBFriend", "File", "Edit", "Query", "View"], "menus")
+        let shown = NSApp.mainMenu!.items.flatMap { $0.submenu!.items.filter { !$0.isHidden && !$0.isSeparatorItem }.map(\.title) }
+        check(!shown.contains { $0.contains("Full Screen") || $0.contains("Save") || $0.hasPrefix("Tab ") }, "menu items: \(shown)")
+        let n = main.current; key(win, "1", 18, .command); await until("first tab by shortcut") { main.current === main.tabs[0] }; main.select(n!)
+
+        // Import: an error names its line and keeps the sheet open; a good file closes it and shows its table
+        let sql = FileManager.default.temporaryDirectory.appendingPathComponent("dbfriend-ui-import.sql"); defer { try? FileManager.default.removeItem(at: sql) }
+        try Data("CREATE TABLE imported (id INT PRIMARY KEY);\nINSERT INTO nowhere VALUES (1);".utf8).write(to: sql)
+        main.importFile(sql); await until("import sheet") { win.attachedSheet != nil }; await shot("19-import"); press("Import", in: win.attachedSheet)
+        await until("import error") { views(win.attachedSheet?.contentView, NSTextField.self).contains { $0.stringValue.hasPrefix("Line 2:") } }; await shot("20-import-error")
+        press("Cancel", in: win.attachedSheet); await until("sheet closed") { win.attachedSheet == nil }; await until("table made before the error") { main.tables.contains { $0.name == "imported" } }
+        try Data("DROP TABLE imported;\nCREATE TABLE imported2 (id INT PRIMARY KEY);\nINSERT INTO imported2 VALUES (1), (2);".utf8).write(to: sql)
+        main.importFile(sql); await until("import sheet") { win.attachedSheet != nil }; press("Import", in: win.attachedSheet)
+        await until("import result") { views(win.attachedSheet?.contentView, NSTextField.self).contains { $0.stringValue.hasPrefix("3 statements") } }; await shot("21-imported"); press("OK", in: win.attachedSheet)
+        await until("imported table") { main.tables.contains { $0.name == "imported2" } && !main.tables.contains { $0.name == "imported" } }; equal(value("select count(*) from imported2"), "2", "imported rows")
+        // Stop while a statement runs
+        try Data("SELECT SLEEP(30);\nDROP TABLE imported2;".utf8).write(to: sql)
+        main.importFile(sql); await until("import sheet") { win.attachedSheet != nil }; press("Import", in: win.attachedSheet); await sleep(0.5); press("Cancel", in: win.attachedSheet)
+        await until("sheet closed") { win.attachedSheet == nil }; await until("MySQL stopped the statement", 3) { value("select count(*) from information_schema.processlist where info like 'SELECT SLEEP%'") == "0" }
+        await sleep(0.3); equal(value("select count(*) from imported2"), "2", "nothing runs after Cancel"); try db.query("DROP TABLE imported2")
+
         // Dark mode, narrow window
         for (name, look) in [("16-dark", NSAppearance.Name.darkAqua), ("17-light", .aqua)] { NSApp.appearance = NSAppearance(named: look); await openTable("customers"); cell(2, "note"); await shot(name) }
         NSApp.appearance = nil
         win.setContentSize(NSSize(width: 760, height: 460)); await shot("18-small")
         equal(win.frame.width, 760, "the window can be small"); win.setContentSize(NSSize(width: 1180, height: 740))
         try db.query("UPDATE customers SET note = NULL WHERE id = 5")
+        // What About shows. Not opened here: in the background, opening and closing any window makes later test clicks miss.
+        let info = Bundle.main.infoDictionary ?? [:]
+        equal(info["CFBundleName"] as? String, "DBFriend", "app name"); equal(info["NSHumanReadableCopyright"] as? String, "Copyright © \(Calendar(identifier: .gregorian).component(.year, from: Date())) Tran Ngoc Tuan Anh\nrilwis.com", "copyright")
+        equal(NSApp.mainMenu?.items.first?.submenu?.items.filter { !$0.isSeparatorItem }.map(\.title), ["About DBFriend", "Hide DBFriend", "Quit DBFriend"], "app menu")
+        check(NSApp.mainMenu?.items.first?.submenu?.items.first?.action.flatMap { NSApp.target(forAction: $0) } is App, "About is connected")
     }
 }
 #endif
