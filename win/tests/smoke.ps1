@@ -61,7 +61,7 @@ $p = Start-Process $release -PassThru
 Start-Sleep 3; $p.Refresh()
 $main = $p.MainWindowHandle
 function Control($id) { [Native]::GetDlgItem($main, $id) }
-function Type($id, $text) { [Native]::SendMessage((Control $id), 0xC, [IntPtr]::Zero, $text) | Out-Null }
+function Fill($id, $text) { [Native]::SendMessage((Control $id), 0xC, [IntPtr]::Zero, $text) | Out-Null }
 function Click($id) { [Native]::PostMessage((Control $id), 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; Start-Sleep 2 }
 function Key($window, $key) { [Native]::PostMessage($window, 0x100, [IntPtr]$key, [IntPtr]::Zero) | Out-Null; Start-Sleep 1 }
 function Pick($id, $select, $index, $code) {
@@ -74,14 +74,14 @@ function ExpectRows($what, $want) { $n = Rows; "$what -> $n rows"; if ($n -ne $w
 function Sql($text) { & $env:MYSQL_CLIENT --no-defaults '-h127.0.0.1' -P33999 -uroot --default-character-set=utf8mb4 -N -B -e $text }
 function ExpectSql($what, $text, $want) { $v = (Sql $text) -join '|'; "$what -> $v"; if ($v -ne $want) { Shot $p 'failed'; throw $what } }
 
-Type 11 '33999'; Type 12 'native'; Type 13 'wrong'; Click 14
+Fill 11 '33999'; Fill 12 'native'; Fill 13 'wrong'; Click 14
 Shot $p 'wrong-password'
-Type 13 'natpw'; Click 14
-Type 21 'customers'; Pick 22 0x186 0 1
+Fill 13 'natpw'; Click 14
+Fill 21 'customers'; Pick 22 0x186 0 1
 ExpectRows 'Open a table' 103
 Shot $p 'table'
 Theme 0; Shot $p 'table-dark'; Theme 1
-Type 30 'id = 1'; Start-Sleep 2
+Fill 30 'id = 1'; Start-Sleep 2
 ExpectRows 'Condition' 1
 $grid = Control 50
 Key $grid 0x27; Key $grid 0x71 # Right, F2
@@ -94,7 +94,7 @@ Key $grid 0x71
 [Native]::SendMessage($editor, 0xC, [IntPtr]::Zero, 'dropped') | Out-Null
 Key $editor 0x1B
 ExpectSql 'Esc' 'select name from dbf_shop.customers where id = 1' "it's OK"
-Type 30 ''; Start-Sleep 2
+Fill 30 ''; Start-Sleep 2
 Click 31
 Shot $p 'new-row'
 [Native]::SendMessage($editor, 0xC, [IntPtr]::Zero, 'New one') | Out-Null
@@ -107,7 +107,7 @@ Shot $p 'conditions'
 [Native]::SendMessage((Control 101), 0x14E, [IntPtr]0, [IntPtr]::Zero) | Out-Null
 [Native]::SendMessage((Control 102), 0x14E, [IntPtr]10, [IntPtr]::Zero) | Out-Null
 [Native]::SendMessage((Control 111), 0x14E, [IntPtr]1, [IntPtr]::Zero) | Out-Null
-Type 103 '1 and 9'; Type 113 'User'; Start-Sleep 2
+Fill 103 '1 and 9'; Fill 113 'User'; Start-Sleep 2
 ExpectRows 'Two conditions' 6
 Click 38
 ExpectRows 'Any of them' 103
@@ -130,12 +130,12 @@ Click 46
 ExpectRows 'Indexes' 2
 # Tabs: a page of SQL, then back to the table by closing it
 Click 34
-Type 40 'select 1; select id, name from customers limit 7'
+Fill 40 'select 1; select id, name from customers limit 7'
 Click 42
 ExpectRows 'SQL' 7
 Shot $p 'sql'
 Theme 0; Shot $p 'sql-dark'; Theme 1
-Type 21 'orders'; Pick 22 0x186 0 1
+Fill 21 'orders'; Pick 22 0x186 0 1
 ExpectRows 'Another table' 2
 Shot $p 'tabs'
 $p.CloseMainWindow() | Out-Null
