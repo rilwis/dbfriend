@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $bin = (Get-Item 'C:\Program Files\MySQL\MySQL Server 8*\bin' | Select-Object -First 1).FullName
 $data = Join-Path $env:RUNNER_TEMP 'dbfriend-mysql'
 & "$bin\mysqld.exe" --no-defaults --initialize-insecure "--datadir=$data"
-Start-Process "$bin\mysqld.exe" -ArgumentList '--no-defaults', "--datadir=$data", '--port=33999', '--bind-address=127.0.0.1', '--mysqlx=OFF', '--max_allowed_packet=64M' -WindowStyle Hidden
+Start-Process "$bin\mysqld.exe" -ArgumentList '--no-defaults', "--datadir=$data", '--port=33999', '--bind-address=127.0.0.1', '--mysqlx=OFF', '--loose-mysql-native-password=ON', '--max_allowed_packet=64M' -WindowStyle Hidden
 foreach ($i in 1..60) {
     & "$bin\mysqladmin.exe" --no-defaults '-h127.0.0.1' -P33999 -uroot ping 2>$null | Out-Null
     if (-not $LASTEXITCODE) { break }
