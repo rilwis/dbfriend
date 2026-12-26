@@ -180,8 +180,9 @@ pub fn run() -> Result<()> {
             let _ = SetWindowPos(window, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
         } else {
             let _ = ShowWindow(window, SW_SHOWDEFAULT);
+            // Focus would also bring a window in the background to the front.
+            app.focus(CONNECT);
         }
-        app.focus(CONNECT);
         SetTimer(Some(window), MINUTE_TIMER, if updater::unused_time().as_secs() < 60 { 1000 } else { 60_000 }, None);
         app.every_minute();
 

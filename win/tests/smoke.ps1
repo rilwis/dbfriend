@@ -138,6 +138,12 @@ Theme 0; Shot $p 'sql-dark'; Theme 1
 Fill 21 'orders'; Pick 22 0x186 0 1
 ExpectRows 'Another table' 2
 Shot $p 'tabs'
+# The screenshot of the README
+Fill 21 'wp_options'; Pick 22 0x186 0 1
+ExpectRows 'WordPress options' 6
+Key $grid 0x28; Key $grid 0x27; Key $grid 0x27 # Down, Right, Right
+Fill 21 ''; Start-Sleep 1
+Shot $p 'details'
 $p.CloseMainWindow() | Out-Null
 if (-not $p.WaitForExit(5000)) { throw 'The app did not close' }
 
