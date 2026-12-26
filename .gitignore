@@ -2,4 +2,4 @@
 /dist/
 .signing/
 .DS_Store
-.blood/
+win/target/

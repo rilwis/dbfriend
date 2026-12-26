@@ -1,5 +1,0 @@
-/// The Windows version of dbfriend. `mysql` and `core` join `app` once the trial below passes.
-Workspace {
-    members: ["app"]
-    toolchain: "0.0.23"
-}

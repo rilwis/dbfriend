@@ -97,8 +97,9 @@ final class Sidebar: NSViewController, NSOutlineViewDataSource, NSOutlineViewDel
         return v
     }
 
+    /// The keys held at the click itself, not those held now, which may be meant for another app.
     @objc private func click() {
-        guard NSEvent.modifierFlags.intersection([.command, .shift]).isEmpty, outline.clickedRow >= 0, let i = outline.item(atRow: outline.clickedRow) as? Item else { return }
+        guard NSApp.currentEvent?.modifierFlags.isDisjoint(with: [.command, .shift]) != false, outline.clickedRow >= 0, let i = outline.item(atRow: outline.clickedRow) as? Item else { return }
         main.open(i.info, preview: true)
     }
     @objc private func double() {

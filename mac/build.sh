@@ -2,8 +2,7 @@
 # ./build.sh        builds ../dist/DBFriend.app
 # ./build.sh test   builds and runs the core tests
 # ./build.sh uitest builds a separate test app and drives it with mouse and key events
-# ./build.sh package packs the built app as .build/DBFriend.dmg (for people to download) and
-#                    .build/DBFriend.zip (the app updates itself from it). Every release needs both.
+# ./build.sh dmg    builds the app, then .build/DBFriend.dmg, for people to download and for updates
 # The tests need a THROWAWAY MySQL server loaded with ../shared/tests/seed.sql, on DBFRIEND_TEST_PORT.
 set -eu
 cd "$(dirname "$0")"
@@ -25,19 +24,6 @@ if [ "${1:-}" = test ]; then
 fi
 
 app=../dist/DBFriend.app
-if [ "${1:-}" = package ]; then
-  codesign --verify --strict "$app"
-  rm -rf .build/dmg .build/DBFriend.dmg .build/DBFriend.zip
-  ditto -c -k --norsrc --keepParent "$app" .build/DBFriend.zip
-  mkdir .build/dmg
-  cp -R "$app" .build/dmg/
-  ln -s /Applications .build/dmg/Applications
-  hdiutil create -quiet -ov -srcfolder .build/dmg -volname DBFriend -fs APFS -format UDRW .build/raw.dmg
-  hdiutil convert -quiet .build/raw.dmg -format ULMO -o .build/DBFriend.dmg
-  rm -rf .build/dmg .build/raw.dmg
-  ls -l .build/DBFriend.dmg .build/DBFriend.zip
-  exit
-fi
 id=com.rilwis.dbfriend
 extra=
 if [ "${1:-}" = uitest ]; then
@@ -101,4 +87,15 @@ if [ "${1:-}" = uitest ]; then
   clean
   rm -f "$log" "$log.sql"
   exit $ok
+fi
+
+if [ "${1:-}" = dmg ]; then
+  # Resources/dmg-window is the .DS_Store with the size of the window and the place of the two icons.
+  rm -rf .build/dmg .build/DBFriend.dmg
+  mkdir .build/dmg
+  ditto "$app" .build/dmg/DBFriend.app
+  ln -s /Applications .build/dmg/Applications
+  cp Resources/dmg-window .build/dmg/.DS_Store
+  hdiutil create -quiet -volname DBFriend -srcfolder .build/dmg -fs HFS+ -format ULMO .build/DBFriend.dmg
+  ls -l .build/DBFriend.dmg
 fi

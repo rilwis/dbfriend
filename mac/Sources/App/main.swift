@@ -10,10 +10,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVali
         NSWindow.allowsAutomaticWindowTabbing = false
         NSApp.mainMenu = menu()
         ConnectWindow.shared.showWindow(nil)
+        if CommandLine.arguments.contains(Updater.backgroundFlag) { ConnectWindow.shared.window?.orderBack(nil) }
         if Profiles.all.isEmpty { ConnectWindow.shared.add() }
         #if UITEST
         UITest.start()
         #else
+        updater.onError = { [weak self] in self?.updateFailed($0) }
         updater.start()
         #endif
     }
@@ -27,9 +29,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVali
     func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply {
         for w in MainWindow.all { w.commit() }
         Session.settle { ok in
+            if !ok { self.updater.quitRefused() }
+            let ok = ok && self.updater.finish()
             Self.quitting = ok
             if ok { for w in MainWindow.all { w.windowWillClose(Notification(name: NSWindow.willCloseNotification)) } }
-            if ok { self.updater.finish() } else { self.updater.quitRefused() }
             a.reply(toApplicationShouldTerminate: ok)
         }
         return .terminateLater
@@ -47,24 +50,37 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVali
 
     func validateMenuItem(_ i: NSMenuItem) -> Bool { i != updateItem || !updater.downloading && !NSApp.windows.contains { $0.attachedSheet != nil } }
 
+    private func updateFailed(_ error: Error) {
+        let a = NSAlert()
+        a.messageText = "Couldn't update DBFriend"
+        a.informativeText = "\(error.localizedDescription)\n\nYou can download the new version and replace the app yourself."
+        a.addButton(withTitle: "Open Download Page")
+        a.addButton(withTitle: "Cancel")
+        if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(Updater.page) }
+    }
+
     @objc private func update() {
         Task { @MainActor in
-            do { try await updater.download() } catch {
-                let a = NSAlert()
-                a.messageText = "Couldn't update DBFriend"
-                a.informativeText = "\(error.localizedDescription)\n\nYou can download the new version and replace the app yourself."
-                a.addButton(withTitle: "Open Download Page")
-                a.addButton(withTitle: "Cancel")
-                if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(Updater.page) }
-                return
-            }
+            do { try await updater.download() } catch { return updateFailed(error) }
             if MainWindow.all.isEmpty { return updater.install() }
             confirm(nil, "Update DBFriend now?", "It closes its windows and opens again. SQL in the query tabs will be lost. You can also just quit when you are done: the update goes in then.", "Update") { self.updater.install() }
         }
     }
 
-    /// The standard panel, without the build number after the version.
-    @objc private func about() { NSApp.orderFrontStandardAboutPanel(options: [.version: ""]) }
+    /// The standard panel, without the build number after the version. The copyright goes in the credits,
+    /// the only text there that can hold a link: its second line is the website.
+    @objc private func about() { NSApp.orderFrontStandardAboutPanel(options: [.version: "", .credits: Self.credits(), .init(rawValue: "Copyright"): ""]) }
+
+    static func credits() -> NSAttributedString {
+        let text = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? "", center = NSMutableParagraphStyle()
+        center.alignment = .center
+        let s = NSMutableAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.labelColor, .paragraphStyle: center])
+        if let line = text.firstIndex(of: "\n") {
+            let site = text[text.index(after: line)...]
+            s.addAttribute(.link, value: "https://\(site)", range: NSRange(site.startIndex..., in: text))
+        }
+        return s
+    }
 
     private func menu() -> NSMenu {
         let bar = NSMenu()

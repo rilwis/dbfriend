@@ -332,6 +332,8 @@ private func swap(_ c: AnyClass, _ a: Selector, _ b: Selector) { method_exchange
         equal(win.frame.width, 760, "the window can be small"); win.setContentSize(NSSize(width: 1180, height: 740))
         try db.query("UPDATE customers SET note = NULL WHERE id = 5")
         check(Updater.isNewer("1.0.10", than: "1.0.9") && !Updater.isNewer("1.0.1", than: "1.0.1") && !Updater.isNewer("1.0.1", than: "1.1.0"), "newer version")
+        let credits = App.credits(), site = (credits.string as NSString).range(of: "rilwis.com")
+        equal(credits.attribute(.link, at: site.location, effectiveRange: nil) as? String, "https://rilwis.com", "About links to the website")
         // What About shows. Not opened here: in the background, opening and closing any window makes later test clicks miss.
         let info = Bundle.main.infoDictionary ?? [:]
         equal(info["CFBundleName"] as? String, "DBFriend", "app name"); equal(info["NSHumanReadableCopyright"] as? String, "Copyright © \(Calendar(identifier: .gregorian).component(.year, from: Date())) Tran Ngoc Tuan Anh\nrilwis.com", "copyright")

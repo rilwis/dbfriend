@@ -1,0 +1,34 @@
+name: Windows
+on:
+  push:
+    paths: [win/**, shared/**, mac/Resources/Info.plist, .github/workflows/windows.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [test, app]
+    name: ${{ matrix.part }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: win
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./tests/mysql.ps1
+      - run: ./build.ps1 test
+        if: matrix.part == 'test'
+      - run: ./build.ps1
+        if: matrix.part == 'app'
+      - run: ./tests/smoke.ps1
+        if: matrix.part == 'app'
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.part == 'app'
+        with:
+          name: DBFriend
+          path: |
+            dist/DBFriend.exe
+            win/target/shots/
