@@ -1,4 +1,4 @@
-# DBFriend for Windows
+<h1><img src="../docs/icon.webp" width="40" align="top" alt=""> DBFriend for Windows</h1>
 
 One file, `DBFriend.exe`, for 64-bit Windows 10 and 11. It is written in Rust with Win32 controls and needs no installer.
 

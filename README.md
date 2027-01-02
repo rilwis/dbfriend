@@ -2,7 +2,7 @@
 
 A tiny MySQL manager for macOS and Windows. Browse, search and edit the databases on your own computer.
 
-![A WordPress options table in DBFriend, with a PHP serialized value shown as JSON](docs/screenshot.webp)
+![DBFriend: browse, search and edit MySQL databases on macOS and Windows](docs/social-image.webp)
 
 **Download:** [macOS](https://github.com/rilwis/dbfriend/releases/latest/download/DBFriend.dmg) · [Windows](https://github.com/rilwis/dbfriend/releases/latest/download/DBFriend.exe)
 

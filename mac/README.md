@@ -1,4 +1,4 @@
-# DBFriend for Mac
+<h1><img src="../docs/icon.webp" width="40" align="top" alt=""> DBFriend for Mac</h1>
 
 Written in Swift and AppKit, with no third-party libraries. It needs macOS 14 or later.
 
